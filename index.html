@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Haikyuu Daily</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Montserrat', sans-serif; }
+    body {
+      background: linear-gradient(to right, #fceabb, #f8b500);
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+      min-height: 100vh; color: #333; padding: 20px;
+    }
+    header { text-align: center; margin-bottom: 20px; }
+    header h1 { font-size: 3rem; color: #ff4d6d; text-shadow: 2px 2px #fff; }
+    .character-card {
+      background: rgba(255, 255, 255, 0.95); border-radius: 20px;
+      padding: 30px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+      max-width: 400px; width: 100%; margin-bottom: 20px;
+    }
+    .character-card img { width: 100%; border-radius: 15px; margin-bottom: 20px; object-fit: cover; }
+    .character-name { font-size: 2rem; font-weight: 700; margin-bottom: 5px; }
+    .character-date { font-size: 1rem; color: #555; margin-bottom: 15px; }
+    .countdown {
+      font-size: 1.5rem; background: #ff4d6d; color: white;
+      padding: 10px 20px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+      margin-bottom: 20px;
+    }
+    .carousel {
+      display: flex; overflow-x: auto; gap: 15px; padding: 10px; max-width: 100%;
+      margin-bottom: 20px;
+    }
+    .carousel img { height: 120px; border-radius: 15px; cursor: pointer; transition: transform 0.3s ease; }
+    .carousel img:hover { transform: scale(1.05); }
+
+    .timeline {
+      display: flex; flex-direction: column-reverse; gap: 15px;
+      width: 100%; max-width: 600px; overflow-y: auto; padding: 10px;
+      background: rgba(255,255,255,0.95); border-radius: 15px;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.1); margin-bottom: 20px; max-height: 400px;
+    }
+    .timeline-item {
+      display: flex; align-items: center; gap: 15px; background: #fff;
+      border-radius: 10px; padding: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .timeline-item img { width: 80px; height: 80px; border-radius: 10px; object-fit: cover; }
+    .timeline-item .info { display: flex; flex-direction: column; }
+    .timeline-item .info .name { font-weight: 700; color: #ff4d6d; }
+    .timeline-item .info .date { font-size: 0.9rem; color: #555; }
+
+    footer { margin-top: 20px; font-size: 0.9rem; color: #555; }
+    .section-title { font-size: 1.5rem; margin-bottom: 10px; color: #ff4d6d; text-align: center; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Haikyuu Daily</h1>
+  </header>
+
+  <div class="character-card">
+    <img id="character-img" src="" alt="Haikyuu Character">
+    <div class="character-name" id="character-name">Character Name</div>
+    <div class="character-date" id="character-date">Date: YYYY-MM-DD</div>
+  </div>
+
+  <div class="countdown" id="countdown">Next character in: 24:00:00</div>
+
+  <div class="section-title">All Characters</div>
+  <div class="carousel" id="carousel"></div>
+
+  <div class="section-title">Previous Days</div>
+  <div class="timeline" id="timeline"></div>
+
+  <footer>&copy; 2025 Haikyuu Daily</footer>
+
+  <script>
+    // 1. List all character images manually
+    const characters = [
+      {name: "Hinata Shoyo", img: "images/hinata.png", color: "#FF4500"},
+      {name: "Kageyama Tobio", img: "images/kageyama.png", color: "#1E90FF"},
+      {name: "Nishinoya Yuu", img: "images/nishinoya.png", color: "#32CD32"},
+      {name: "Tsukishima Kei", img: "images/tsukishima.png", color: "#FFD700"},
+      {name: "Yamaguchi Tadashi", img: "images/yamaguchi.png", color: "#FF69B4"}
+    ];
+
+    // 2. Get today's date
+    function getToday() {
+      const today = new Date();
+      return `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+    }
+
+    // 3. Load history from localStorage
+    let history = JSON.parse(localStorage.getItem('haikyuuHistory')) || {};
+
+    // 4. Pick today's character
+    function pickCharacter() {
+      const todayDate = getToday();
+      if(history[todayDate]) return history[todayDate];
+      const character = characters[Math.floor(Math.random() * characters.length)];
+      history[todayDate] = character;
+      localStorage.setItem('haikyuuHistory', JSON.stringify(history));
+      return character;
+    }
+
+    // 5. Update main daily character display
+    function updateMainCharacter(character) {
+      document.getElementById('character-img').src = character.img;
+      const nameEl = document.getElementById('character-name');
+      nameEl.textContent = character.name;
+      nameEl.style.color = character.color;
+      document.getElementById('character-date').textContent = `Date: ${getToday()}`;
+    }
+
+    // 6. Update timeline of previous days
+    function updateTimeline() {
+      const timeline = document.getElementById('timeline');
+      timeline.innerHTML = '';
+      const sortedDates = Object.keys(history).sort((a,b)=>new Date(b)-new Date(a));
+      sortedDates.forEach(date => {
+        const c = history[date];
+        const item = document.createElement('div');
+        item.className = 'timeline-item';
+        item.innerHTML = `
+          <img src="${c.img}" alt="${c.name}">
+          <div class="info">
+            <div class="name">${c.name}</div>
+            <div class="date">${date}</div>
+          </div>
+        `;
+        item.addEventListener('click', () => {
+          document.getElementById('character-img').src = c.img;
+          const nameEl = document.getElementById('character-name');
+          nameEl.textContent = c.name;
+          nameEl.style.color = c.color;
+          document.getElementById('character-date').textContent = `Date: ${date}`;
+        });
+        timeline.appendChild(item);
+      });
+    }
+
+    // 7. Initialize daily character and timeline
+    const todayCharacter = pickCharacter();
+    updateMainCharacter(todayCharacter);
+    updateTimeline();
+
+    // 8. Populate carousel with all characters
+    const carousel = document.getElementById('carousel');
+    characters.forEach(c => {
+      const img = document.createElement('img');
+      img.src = c.img;
+      img.alt = c.name;
+      img.title = c.name;
+      img.addEventListener('click', () => updateMainCharacter(c));
+      carousel.appendChild(img);
+    });
+
+    // 9. Countdown timer & auto-update at midnight
+    function startCountdown() {
+      const countdownEl = document.getElementById('countdown');
+      function updateTimer() {
+        const now = new Date();
+        const nextMidnight = new Date();
+        nextMidnight.setHours(24,0,0,0);
+        const secondsLeft = Math.floor((nextMidnight - now)/1000);
+
+        const hours = Math.floor(secondsLeft/3600);
+        const minutes = Math.floor((secondsLeft%3600)/60);
+        const seconds = secondsLeft%60;
+        countdownEl.textContent = `Next character in: ${hours.toString().padStart(2,'0')}:${minutes.toString().padStart(2,'0')}:${seconds.toString().padStart(2,'0')}`;
+
+        if(secondsLeft <= 0){
+          const newChar = pickCharacter();
+          updateMainCharacter(newChar);
+          updateTimeline();
+        }
+      }
+      updateTimer();
+      setInterval(updateTimer,1000);
+    }
+    startCountdown();
+  </script>
+
+</body>
+</html>
